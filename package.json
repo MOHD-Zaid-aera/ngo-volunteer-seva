@@ -1,0 +1,18 @@
+{
+  "name": "sevaconnect-volunteer-app",
+  "version": "1.0.0",
+  "description": "NGO Volunteer Management System — registration, task allocation, scheduling and participation tracking. Built with Node.js, Express, HTML, CSS and vanilla JavaScript.",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "bun --hot server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

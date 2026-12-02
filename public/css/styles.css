@@ -2637,3 +2637,637 @@ h1, h2, h3, h4 { line-height: 1.25; font-weight: 600; }
   .sched-filters .search-wrap, .sched-filters .form-select { max-width: 100%; flex: 1 1 100%; }
   .cal-quick-add { opacity: 1; }
 }
+
+
+/* ==========================================================================
+   ENGAGING ANIMATIONS & MICRO-INTERACTIONS
+   ========================================================================== */
+
+/* 1. Brand logo heartbeat on hover */
+.brand:hover .brand-logo svg {
+  animation: brand-heartbeat 750ms ease-in-out;
+}
+@keyframes brand-heartbeat {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.22); }
+  45% { transform: scale(0.95); }
+  65% { transform: scale(1.14); }
+}
+
+/* 2. View entrance transition */
+.view-enter {
+  animation: view-fade-slide 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes view-fade-slide {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 3. Hero ambient motion & animated gradient text */
+.public-hero-title span {
+  background: linear-gradient(120deg, var(--primary) 0%, #f97316 45%, #ea580c 75%, var(--primary) 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: title-shimmer 6s ease-in-out infinite;
+}
+@keyframes title-shimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.public-sun {
+  animation: sun-float 5.5s ease-in-out infinite, sun-glow 4s ease-in-out infinite;
+}
+@keyframes sun-glow {
+  0%, 100% { box-shadow: 0 24px 70px rgb(194 65 12 / 0.22); }
+  50% { box-shadow: 0 28px 85px rgb(249 115 22 / 0.38); }
+}
+
+.public-hero-art::before {
+  content: "";
+  position: absolute;
+  width: clamp(190px, 24vw, 280px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px dashed rgb(var(--primary-rgb) / 0.28);
+  animation: orbit-spin 24s linear infinite;
+  pointer-events: none;
+}
+@keyframes orbit-spin {
+  to { transform: rotate(360deg); }
+}
+
+.public-art-caption {
+  animation: caption-bob 4.5s ease-in-out infinite;
+}
+@keyframes caption-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* 4. Button tactile lift & press */
+.btn-primary {
+  transition: background var(--transition), transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+.btn-primary:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 18px rgb(var(--primary-rgb) / 0.28);
+}
+.btn-primary:active,
+.btn-outline:active {
+  transform: translateY(0) scale(0.97);
+}
+.btn-outline {
+  transition: background var(--transition), border-color var(--transition), color var(--transition), transform 140ms ease;
+}
+.btn-outline:hover {
+  transform: translateY(-1px);
+}
+
+/* 5. Scroll-reveal animation */
+.anim-reveal {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.anim-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* 6. Interactive card & cause tile polish */
+.cause-tile {
+  position: relative;
+  overflow: hidden;
+}
+.cause-tile:hover .cause-emoji {
+  animation: emoji-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes emoji-pop {
+  0%   { transform: scale(1) rotate(0deg); }
+  50%  { transform: scale(1.28) rotate(-8deg); }
+  100% { transform: scale(1.08) rotate(0deg); }
+}
+
+.how-step:hover .how-step-icon {
+  transform: scale(1.1) rotate(-4deg);
+}
+.how-step-icon {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.public-opportunity-card {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 200ms ease;
+}
+.public-opportunity-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-lg);
+  border-color: rgb(var(--primary-rgb) / 0.4);
+}
+
+.testimonial-card {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+}
+.testimonial-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+/* 7. Countdown urgent pulse */
+.countdown-badge {
+  animation: badge-pulse 2.4s ease-in-out infinite;
+}
+@keyframes badge-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--amber), transparent 60%); }
+  50% { box-shadow: 0 0 0 5px color-mix(in oklch, var(--amber), transparent 100%); }
+}
+
+/* 8. Report bars smooth fill */
+.report-bar-fill {
+  transform-origin: left center;
+  animation: bar-grow 750ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+/* 9. Admin cards subtle staggered rise */
+.vol-card, .task-card, .cal-detail-item, .week-event-card {
+  animation: card-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 10. Back-to-top gentle hover bounce */
+.back-to-top:hover {
+  transform: translateY(-3px);
+}
+
+/* 11. Respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .view-enter,
+  .public-hero-title span,
+  .public-hero-art::before,
+  .public-art-caption,
+  .countdown-badge,
+  .report-bar-fill,
+  .vol-card, .task-card, .cal-detail-item, .week-event-card {
+    animation: none !important;
+  }
+  .anim-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   ATTRACTIVE INTERACTIVE & AMBIENT ANIMATIONS (V2)
+   ========================================================================== */
+
+/* 1. Top reading/scroll progress bar + header elevation */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--primary), #f97316, #fbbf24);
+  box-shadow: 0 0 10px rgb(var(--primary-rgb) / 0.55);
+  z-index: 70;
+  pointer-events: none;
+  transition: width 80ms linear;
+}
+.site-header {
+  transition: box-shadow 220ms ease, border-color 220ms ease;
+}
+.site-header.is-scrolled {
+  box-shadow: var(--shadow-md);
+}
+
+/* 2. Live pulsing dot on hero pill */
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #16a34a;
+  box-shadow: 0 0 0 0 rgb(22 163 74 / 0.55);
+  animation: live-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes live-ping {
+  0%   { box-shadow: 0 0 0 0 rgb(22 163 74 / 0.55); }
+  75%, 100% { box-shadow: 0 0 0 8px rgb(22 163 74 / 0); }
+}
+
+/* 3. Staggered hero entrance sequence */
+.public-hero-copy > * {
+  animation: hero-item-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.public-hero-copy > *:nth-child(1) { animation-delay: 40ms; }
+.public-hero-copy > *:nth-child(2) { animation-delay: 120ms; }
+.public-hero-copy > *:nth-child(3) { animation-delay: 200ms; }
+.public-hero-copy > *:nth-child(4) { animation-delay: 270ms; }
+.public-hero-copy > *:nth-child(5) { animation-delay: 340ms; }
+.public-hero-copy > *:nth-child(6) { animation-delay: 410ms; }
+@keyframes hero-item-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 4. Hero floating orbs, sparkles & interactive parallax stage */
+.public-hero-art {
+  transform-style: preserve-3d;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.public-hero-art::after {
+  content: "";
+  position: absolute;
+  width: clamp(235px, 29vw, 330px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--primary-rgb) / 0.14);
+  animation: orbit-spin 36s linear infinite reverse;
+  pointer-events: none;
+}
+.hero-orb {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(1px);
+}
+.hero-orb-1 {
+  width: 24px;
+  height: 24px;
+  top: 12%;
+  left: 10%;
+  background: radial-gradient(circle, #fed7aa, #fb923c);
+  opacity: 0.75;
+  animation: orb-drift-1 6s ease-in-out infinite;
+}
+.hero-orb-2 {
+  width: 16px;
+  height: 16px;
+  bottom: 16%;
+  left: 14%;
+  background: radial-gradient(circle, #fde68a, #f59e0b);
+  opacity: 0.7;
+  animation: orb-drift-2 5s ease-in-out infinite;
+}
+.hero-sparkle {
+  position: absolute;
+  color: var(--primary);
+  font-size: 1rem;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  animation: sparkle-twinkle 3.4s ease-in-out infinite;
+}
+.hero-sparkle-1 { top: 14%; right: 14%; animation-delay: 0s; }
+.hero-sparkle-2 { top: 58%; left: 6%; font-size: 0.9rem; color: #e11d48; animation-delay: 1.1s; }
+.hero-sparkle-3 { bottom: 26%; right: 8%; font-size: 1.15rem; color: #f59e0b; animation-delay: 2.2s; }
+
+@keyframes orb-drift-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(12px, -14px) scale(1.15); }
+}
+@keyframes orb-drift-2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-10px, 10px) scale(1.2); }
+}
+@keyframes sparkle-twinkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 0.95; transform: scale(1.25) rotate(20deg); }
+}
+
+/* 5. Button light-sheen sweep & Hero CTA soft halo */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -65%;
+  width: 45%;
+  height: 200%;
+  background: linear-gradient(120deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  transform: skewX(-22deg);
+  transition: left 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.btn-primary:hover::after {
+  left: 130%;
+}
+.hero-cta-pulse {
+  animation: cta-glow 3s ease-in-out infinite;
+}
+@keyframes cta-glow {
+  0%, 100% { box-shadow: 0 4px 14px rgb(var(--primary-rgb) / 0.25); }
+  50% { box-shadow: 0 8px 26px rgb(var(--primary-rgb) / 0.45); }
+}
+
+/* 6. Interactive cursor spotlight + 3D tilt cards */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+  will-change: transform;
+  transform-style: preserve-3d;
+}
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    260px circle at var(--mx, -100%) var(--my, -100%),
+    rgb(var(--primary-rgb) / 0.13),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+/* 7. Bottom CTA animated warm aurora & volunteer badge shine */
+.public-bottom-cta {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--accent), var(--card), var(--primary-soft));
+  background-size: 200% 200%;
+  animation: cta-bg-shift 9s ease infinite;
+}
+@keyframes cta-bg-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.volunteer-badge {
+  position: relative;
+  overflow: hidden;
+}
+.volunteer-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: badge-shine 3.8s ease-in-out infinite;
+}
+@keyframes badge-shine {
+  0%, 60% { transform: translateX(-120%); }
+  100% { transform: translateX(130%); }
+}
+
+/* 8. Springy modal entrance & toast progress countdown */
+.modal {
+  animation: modal-spring 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes modal-spring {
+  from { opacity: 0; transform: translateY(16px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.toast {
+  position: relative;
+  overflow: hidden;
+}
+.toast::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  width: 100%;
+  background: var(--primary);
+  opacity: 0.6;
+  transform-origin: left;
+  animation: toast-timer 3.8s linear forwards;
+}
+.toast.error::after { background: var(--danger); }
+.toast.info::after { background: var(--info); }
+@keyframes toast-timer {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+/* 9. Nav item smooth hover pill */
+.nav-item {
+  transition: background var(--transition), color var(--transition), transform 140ms ease;
+}
+.nav-item:hover {
+  transform: translateY(-1px);
+}
+
+/* 10. Reduced motion override */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress,
+  .live-dot,
+  .public-hero-copy > *,
+  .public-hero-art::after,
+  .hero-orb,
+  .hero-sparkle,
+  .hero-cta-pulse,
+  .public-bottom-cta,
+  .volunteer-badge::after,
+  .toast::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .btn-primary::after,
+  .spotlight-card::before {
+    display: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   AUTH POPUP ENHANCEMENTS (Banner, Perks, Strength Meter, Shake, Confetti)
+   ========================================================================== */
+.auth-modal {
+  overflow: hidden;
+  border-color: rgb(var(--primary-rgb) / 0.25);
+}
+.auth-modal .modal-header {
+  background: linear-gradient(135deg, var(--primary-soft), var(--card));
+}
+
+.auth-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgb(var(--primary-rgb) / 0.22);
+  background: linear-gradient(125deg, var(--primary-soft) 0%, var(--card) 60%, var(--accent) 100%);
+  overflow: hidden;
+}
+.auth-banner-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--primary-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgb(var(--primary-rgb) / 0.28);
+  animation: auth-heart-float 3.2s ease-in-out infinite;
+}
+@keyframes auth-heart-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.06); }
+}
+.auth-banner-copy { min-width: 0; flex: 1; }
+.auth-banner-title { font-weight: 700; font-size: 0.95rem; line-height: 1.25; }
+.auth-banner-sub { font-size: 0.78rem; color: var(--muted-fg); margin-top: 0.15rem; }
+.auth-banner-sparkle {
+  color: var(--primary);
+  font-size: 1.1rem;
+  opacity: 0.8;
+  animation: sparkle-twinkle 2.8s ease-in-out infinite;
+}
+
+.auth-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: background var(--transition), color var(--transition), transform 140ms ease, box-shadow var(--transition);
+}
+.auth-tab svg { width: 15px; height: 15px; }
+.auth-tab:hover { color: var(--fg); }
+
+.auth-perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+.auth-perks span {
+  font-size: 0.73rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid rgb(var(--primary-rgb) / 0.18);
+  animation: hero-item-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.auth-perks span:nth-child(2) { animation-delay: 60ms; }
+.auth-perks span:nth-child(3) { animation-delay: 120ms; }
+
+.auth-form-anim {
+  animation: auth-swap 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes auth-swap {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.auth-form-anim .form-group,
+.auth-form-anim .form-grid-2,
+.auth-form-anim .auth-consent {
+  animation: auth-field-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.auth-form-anim > *:nth-child(1) { animation-delay: 20ms; }
+.auth-form-anim > *:nth-child(2) { animation-delay: 60ms; }
+.auth-form-anim > *:nth-child(3) { animation-delay: 100ms; }
+.auth-form-anim > *:nth-child(4) { animation-delay: 140ms; }
+.auth-form-anim > *:nth-child(5) { animation-delay: 180ms; }
+@keyframes auth-field-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Password strength meter */
+.pw-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+.pw-strength-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.pw-strength-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: var(--muted-fg);
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background 200ms ease;
+}
+.pw-strength-bar.is-weak { background: var(--danger); }
+.pw-strength-bar.is-fair { background: var(--amber); }
+.pw-strength-bar.is-good { background: var(--teal); }
+.pw-strength-bar.is-strong { background: #16a34a; }
+.pw-strength-label { font-size: 0.72rem; color: var(--muted-fg); }
+
+/* Error alert shake */
+.auth-error {
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in oklch, var(--danger), transparent 65%);
+  background: var(--danger-soft);
+}
+.auth-shake {
+  animation: auth-shake-x 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes auth-shake-x {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-5px); }
+  40%, 60% { transform: translateX(5px); }
+}
+
+/* Celebration confetti layer */
+.confetti-layer {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  width: 0;
+  height: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+.confetti-piece {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  animation: confetti-burst 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--cd, 0ms) forwards;
+}
+@keyframes confetti-burst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--cx, 0px), var(--cy, -120px)) rotate(var(--cr, 240deg)) scale(0.6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-banner-icon,
+  .auth-banner-sparkle,
+  .auth-perks span,
+  .auth-form-anim,
+  .auth-form-anim > *,
+  .auth-shake,
+  .confetti-piece {
+    animation: none !important;
+  }
+}

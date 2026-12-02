@@ -37,12 +37,12 @@ App.toastError = (m, d) => App.toast("error", m, { description: d });
 App.toastInfo = (m, d) => App.toast("info", m, { description: d });
 
 /* ---------------- Modal ---------------- */
-App.openModal = ({ title, description = "", body, footer = "", size = "" }) => {
+App.openModal = ({ title, description = "", body, footer = "", size = "", className = "" }) => {
   const root = document.getElementById("modal-root");
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
   overlay.innerHTML = `
-    <div class="modal ${size}" role="dialog" aria-modal="true" aria-label="${App.escape(title)}">
+    <div class="modal ${size} ${className}" role="dialog" aria-modal="true" aria-label="${App.escape(title)}">
       <div class="modal-header">
         <div>
           <div class="modal-title">${App.escape(title)}</div>
@@ -174,6 +174,123 @@ App.pageHeader = ({ title, description = "", iconSvg = "", action = "" }) =>
     ${action ? `<div class="page-header-actions">${action}</div>` : ""}
   </div>`;
 App.icon = (name) => App.ICONS[name] || "";
+
+/* ---------------- Animations (scroll reveal & stat count-up) ---------------- */
+App.initAnimations = (root = document) => {
+  if (!root) return;
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const revealEls = Array.from(root.querySelectorAll(
+    ".how-step, .cause-tile, .public-opportunity-card, .testimonial-card, .faq-item, .public-bottom-cta, .public-report-panel, .public-stat-card"
+  ));
+
+  revealEls.forEach((el, idx) => {
+    if (reduced) {
+      el.classList.add("is-visible");
+      return;
+    }
+    el.classList.add("anim-reveal");
+    el.style.setProperty("--reveal-delay", `${(idx % 6) * 65}ms`);
+  });
+
+  if (!reduced && revealEls.length) {
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+      revealEls.forEach((el) => io.observe(el));
+    } else {
+      revealEls.forEach((el) => el.classList.add("is-visible"));
+    }
+  }
+
+  // Smooth number count-up on KPI / impact stat values
+  if (!reduced) {
+    root.querySelectorAll(".public-stat-value, .stat-value, .sched-kpi-val").forEach((el) => {
+      if (el.dataset.counted) return;
+      const raw = el.textContent.trim();
+      const match = raw.match(/^(\d+(?:\.\d+)?)(%|h)?$/);
+      if (!match) return;
+      const target = Number(match[1]);
+      const suffix = match[2] || "";
+      if (!Number.isFinite(target) || target <= 0) return;
+      el.dataset.counted = "1";
+      const isFloat = match[1].includes(".");
+      const duration = Math.min(950, Math.max(420, target * 12));
+      const start = performance.now();
+      const tick = (now) => {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const val = target * eased;
+        el.textContent = (isFloat ? val.toFixed(1) : Math.round(val)) + suffix;
+        if (p < 1) requestAnimationFrame(tick);
+        else el.textContent = raw;
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  // Interactive cursor spotlight & gentle 3D tilt on cards + hero art parallax
+  const finePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+  if (!reduced && finePointer) {
+    root.querySelectorAll(".public-opportunity-card, .how-step, .testimonial-card, .cause-tile, .vol-card, .task-card").forEach((card) => {
+      card.classList.add("spotlight-card");
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        card.style.setProperty("--mx", `${x}px`);
+        card.style.setProperty("--my", `${y}px`);
+        const rx = ((y / rect.height) - 0.5) * -4;
+        const ry = ((x / rect.width) - 0.5) * 4;
+        card.style.transform = `perspective(700px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`;
+      });
+      card.addEventListener("mouseleave", () => {
+        card.style.transform = "";
+      });
+    });
+
+    const hero = root.querySelector(".public-hero");
+    const heroArt = root.querySelector(".public-hero-art");
+    if (hero && heroArt) {
+      hero.addEventListener("mousemove", (e) => {
+        const rect = hero.getBoundingClientRect();
+        const dx = ((e.clientX - rect.left) / rect.width) - 0.5;
+        const dy = ((e.clientY - rect.top) / rect.height) - 0.5;
+        heroArt.style.transform = `translate3d(${(dx * 16).toFixed(1)}px, ${(dy * 12).toFixed(1)}px, 0) rotateX(${(-dy * 6).toFixed(2)}deg) rotateY(${(dx * 6).toFixed(2)}deg)`;
+      });
+      hero.addEventListener("mouseleave", () => {
+        heroArt.style.transform = "";
+      });
+    }
+  }
+};
+
+/* ---------------- Lightweight celebration burst ---------------- */
+App.celebrate = () => {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.createElement("div");
+  layer.className = "confetti-layer";
+  layer.setAttribute("aria-hidden", "true");
+  const colors = ["#c2410c", "#fb923c", "#f59e0b", "#14b8a6", "#ec4899", "#8b5cf6"];
+  for (let i = 0; i < 28; i++) {
+    const piece = document.createElement("span");
+    piece.className = "confetti-piece";
+    piece.style.setProperty("--cx", `${(Math.random() - 0.5) * 320}px`);
+    piece.style.setProperty("--cy", `${-90 - Math.random() * 190}px`);
+    piece.style.setProperty("--cr", `${Math.round((Math.random() - 0.5) * 540)}deg`);
+    piece.style.setProperty("--cd", `${Math.round(Math.random() * 140)}ms`);
+    piece.style.background = colors[i % colors.length];
+    layer.appendChild(piece);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 1400);
+};
 
 /* ---------------- SVG icon set ---------------- */
 App.ICONS = {

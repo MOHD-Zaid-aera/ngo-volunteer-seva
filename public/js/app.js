@@ -12,12 +12,23 @@ window.App = window.App || {};
 
   document.getElementById("year").textContent = new Date().getFullYear();
 
-  // Back-to-top button
+  // Scroll progress bar, header shadow & back-to-top button
   const backToTop = document.getElementById("back-to-top");
+  const scrollProgress = document.getElementById("scroll-progress");
+  const siteHeader = document.querySelector(".site-header");
+  const onScroll = () => {
+    const y = window.scrollY || 0;
+    if (backToTop) backToTop.classList.toggle("visible", y > 400);
+    if (siteHeader) siteHeader.classList.toggle("is-scrolled", y > 12);
+    if (scrollProgress) {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = max > 0 ? Math.min(100, Math.max(0, (y / max) * 100)) : 0;
+      scrollProgress.style.width = `${pct.toFixed(1)}%`;
+    }
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
   if (backToTop) {
-    window.addEventListener("scroll", () => {
-      backToTop.classList.toggle("visible", window.scrollY > 400);
-    }, { passive: true });
     backToTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
   }
 
@@ -99,9 +110,18 @@ window.App = window.App || {};
         ? `Create a volunteer account or sign in to join ${options.taskTitle}.`
         : "Volunteer accounts are for exploring and joining our community. Admin sign-in is for authorized coordinators.",
       size: "md",
-      body: `<div class="auth-tabs" role="tablist" aria-label="Account type">
-          <button class="auth-tab" type="button" role="tab" data-auth-tab="volunteer">Volunteer</button>
-          <button class="auth-tab" type="button" role="tab" data-auth-tab="admin">Admin</button>
+      className: "auth-modal",
+      body: `<div class="auth-banner" id="auth-banner">
+          <div class="auth-banner-icon" aria-hidden="true">${App.icon("heart")}</div>
+          <div class="auth-banner-copy">
+            <div class="auth-banner-title" id="auth-banner-title"></div>
+            <div class="auth-banner-sub" id="auth-banner-sub"></div>
+          </div>
+          <span class="auth-banner-sparkle" aria-hidden="true">✦</span>
+        </div>
+        <div class="auth-tabs" role="tablist" aria-label="Account type">
+          <button class="auth-tab" type="button" role="tab" data-auth-tab="volunteer">${App.icon("users")} Volunteer</button>
+          <button class="auth-tab" type="button" role="tab" data-auth-tab="admin">${App.icon("award")} Admin</button>
         </div><div id="auth-form-container"></div>
         <p class="auth-privacy-note">Volunteer contact information is visible only to authorized admins.</p>`,
       footer: `<button class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary" id="auth-submit" type="submit" form="auth-form">Continue</button>`,
@@ -118,10 +138,25 @@ window.App = window.App || {};
         currentForm.prepend(message);
       }
       message.textContent = msg;
+      message.classList.remove("auth-shake");
+      void message.offsetWidth;
+      message.classList.add("auth-shake");
       if (focusFieldName) {
         const el = currentForm.querySelector(`[name="${focusFieldName}"]`);
         el?.focus();
       }
+    };
+
+    const scorePassword = (pw) => {
+      if (!pw) return { pct: 0, label: "", cls: "" };
+      if (pw.length < 8) return { pct: 25, label: `${8 - pw.length} more character${8 - pw.length === 1 ? "" : "s"} needed`, cls: "is-weak" };
+      let score = 1;
+      if (pw.length >= 10) score++;
+      if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+      if (/\d/.test(pw) || /[^A-Za-z0-9]/.test(pw)) score++;
+      if (score <= 1) return { pct: 45, label: "Fair password", cls: "is-fair" };
+      if (score === 2) return { pct: 72, label: "Good password", cls: "is-good" };
+      return { pct: 100, label: "Strong password ✓", cls: "is-strong" };
     };
 
     const renderForm = () => {
@@ -132,6 +167,20 @@ window.App = window.App || {};
       });
       const registering = tab === "volunteer" && mode === "register";
       const adminNotConfigured = tab === "admin" && App.session.configured === false;
+
+      const bannerTitle = modal.$("#auth-banner-title");
+      const bannerSub = modal.$("#auth-banner-sub");
+      if (tab === "admin") {
+        bannerTitle.textContent = "Coordinator Portal";
+        bannerSub.textContent = "Manage volunteers, schedules, and impact analytics.";
+      } else if (registering) {
+        bannerTitle.textContent = "Start Your Volunteer Journey";
+        bannerSub.textContent = "Create your free account in 30 seconds.";
+      } else {
+        bannerTitle.textContent = "Welcome Back, Changemaker";
+        bannerSub.textContent = "Sign in to view your upcoming drives and hours.";
+      }
+
       const container = modal.$("#auth-form-container");
       container.innerHTML = `
         ${tab === "volunteer" ? `
@@ -139,12 +188,18 @@ window.App = window.App || {};
             <button type="button" class="auth-subtab ${!registering ? "is-active" : ""}" data-auth-mode="login">Sign in</button>
             <button type="button" class="auth-subtab ${registering ? "is-active" : ""}" data-auth-mode="register">Create account</button>
           </div>` : ""}
+        ${registering ? `
+          <div class="auth-perks" aria-hidden="true">
+            <span>✓ Track hours</span>
+            <span>✓ Earn certificates</span>
+            <span>✓ Join local drives</span>
+          </div>` : ""}
         ${adminNotConfigured ? `
           <div class="auth-warning" role="alert">
             <strong>Admin login not configured on server.</strong>
             Set <code>ADMIN_USERNAME</code> and <code>ADMIN_PASSWORD</code> in your server environment variables (e.g. Render → Environment) and redeploy.
           </div>` : ""}
-        <form id="auth-form" class="auth-form" novalidate>
+        <form id="auth-form" class="auth-form auth-form-anim" novalidate>
         ${registering ? `
           <label class="form-group"><span class="form-label">Your name *</span><input class="form-input" name="name" autocomplete="name" maxlength="120" placeholder="e.g. Aarav Sharma" required /></label>
           <label class="form-group"><span class="form-label">Email address *</span><input class="form-input" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required /></label>
@@ -157,7 +212,10 @@ window.App = window.App || {};
               <input class="form-input" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" placeholder="Minimum 8 characters" required />
               <button type="button" class="password-toggle" data-toggle-pw aria-label="Show password">Show</button>
             </div>
-            <span class="form-hint">Use at least 8 characters.</span>
+            <div class="pw-strength" aria-live="polite">
+              <div class="pw-strength-track"><div class="pw-strength-bar" id="pw-bar"></div></div>
+              <span class="pw-strength-label" id="pw-label">Use at least 8 characters.</span>
+            </div>
           </label>
           <label class="auth-consent"><input type="checkbox" name="consent" required /><span>I agree that SevaConnect may use these details to contact me about volunteering. My contact details are private to the organization admins.</span></label>
         ` : `
@@ -190,6 +248,18 @@ window.App = window.App || {};
         input.type = hidden ? "text" : "password";
         btn.textContent = hidden ? "Hide" : "Show";
       }));
+
+      if (registering) {
+        const pwInput = modal.$('input[name="password"]');
+        const pwBar = modal.$("#pw-bar");
+        const pwLabel = modal.$("#pw-label");
+        pwInput?.addEventListener("input", () => {
+          const res = scorePassword(pwInput.value);
+          pwBar.style.width = `${res.pct}%`;
+          pwBar.className = `pw-strength-bar ${res.cls}`;
+          pwLabel.textContent = res.label || "Use at least 8 characters.";
+        });
+      }
 
       modal.$("#auth-form").addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -233,6 +303,7 @@ window.App = window.App || {};
           }
           setRole(result.role, result.name);
           modal.close();
+          if (registering || joinedOpportunity) App.celebrate?.();
           const targetView = result.role === "admin" ? "overview" : (options.taskId ? "volunteer-profile" : App.store.view);
           App.store.set({ view: targetView });
           App.toastSuccess(result.role === "admin"
@@ -327,6 +398,10 @@ window.App = window.App || {};
     }
     try {
       await handler.render(viewRoot);
+      viewRoot.classList.remove("view-enter");
+      void viewRoot.offsetWidth;
+      viewRoot.classList.add("view-enter");
+      App.initAnimations?.(viewRoot);
     } catch (error) {
       console.error("View render error", error);
       viewRoot.innerHTML = App.emptyState({ title: "Something went wrong", description: error?.message || "" });

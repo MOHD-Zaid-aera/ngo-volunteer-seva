@@ -11,7 +11,7 @@ App.views["public-home"] = {
     root.innerHTML = `
       <section class="public-hero">
         <div class="public-hero-copy">
-          <span class="hero-pill">${App.icon("heart")} Small acts. Real community impact.</span>
+          <span class="hero-pill"><span class="live-dot" aria-hidden="true"></span>${App.icon("heart")} Small acts. Real community impact.</span>
           <h1 class="public-hero-title">Give your time.<br><span>Grow your community.</span></h1>
           <p class="public-hero-text">Find meaningful local volunteer opportunities, share your skills, and help make a difference — one day at a time.</p>
           <div class="hero-search-bar">
@@ -20,12 +20,17 @@ App.views["public-home"] = {
             <button class="btn btn-primary hero-search-btn" id="hero-search-btn">Search</button>
           </div>
           <div class="hero-actions">
-            <button class="btn btn-primary btn-lg" id="public-join">${App.icon("userPlus")} Join as a volunteer</button>
+            <button class="btn btn-primary btn-lg hero-cta-pulse" id="public-join">${App.icon("userPlus")} Join as a volunteer</button>
             <button class="btn btn-outline btn-lg" id="browse-opportunities">${App.icon("arrow")} Explore opportunities</button>
           </div>
           <p class="public-privacy-note">Your contact details are only visible to the organization's admins.</p>
         </div>
         <div class="public-hero-art" aria-hidden="true">
+          <span class="hero-orb hero-orb-1"></span>
+          <span class="hero-orb hero-orb-2"></span>
+          <span class="hero-sparkle hero-sparkle-1">✦</span>
+          <span class="hero-sparkle hero-sparkle-2">♥</span>
+          <span class="hero-sparkle hero-sparkle-3">✦</span>
           <div class="public-sun"></div><div class="public-art-heart">${App.icon("heart")}</div>
           <div class="public-art-caption">Better together</div>
         </div>

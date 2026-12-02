@@ -57,8 +57,13 @@ App.views["public-home"] = {
         <button class="btn btn-primary btn-lg" id="bottom-join">Sign up to volunteer ${App.icon("arrow")}</button>
       </section>`;
 
-    root.querySelector("#public-join").addEventListener("click", () => App.openAuthModal("volunteer", "register"));
-    root.querySelector("#bottom-join").addEventListener("click", () => App.openAuthModal("volunteer", "register"));
+    const joinAction = () => {
+      if (App.session.role === "volunteer") App.store.navigate("volunteer-profile");
+      else if (App.session.role === "admin") App.store.navigate("overview");
+      else App.openAuthModal("volunteer", "register");
+    };
+    root.querySelector("#public-join").addEventListener("click", joinAction);
+    root.querySelector("#bottom-join").addEventListener("click", joinAction);
     root.querySelector("#browse-opportunities").addEventListener("click", () => App.store.navigate("public-opportunities"));
     root.querySelector("#all-opportunities").addEventListener("click", () => App.store.navigate("public-opportunities"));
 
@@ -315,7 +320,10 @@ App.views["public-opportunities"] = {
         </select>
       </div>
       <div class="public-opportunity-grid" id="public-opportunities-list"><div class="loading-state"><div class="spinner"></div><p>Loading opportunities…</p></div></div>`;
-    root.querySelector("#opportunities-join").addEventListener("click", () => App.openAuthModal("volunteer", "register"));
+    root.querySelector("#opportunities-join").addEventListener("click", () => {
+      if (App.session.role === "volunteer") App.store.navigate("volunteer-profile");
+      else App.openAuthModal("volunteer", "register");
+    });
     const categories = await App.api.get("/api/public/categories");
     const categorySelect = root.querySelector("#public-category");
     categorySelect.insertAdjacentHTML("beforeend", categories.map((category) =>

@@ -6,7 +6,8 @@ import { findVolunteerAccount, getVolunteerFull, joinTask, registerVolunteerAcco
 const scrypt = promisify(scryptCallback);
 const SESSION_COOKIE = "seva_session";
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
-const MAX_ATTEMPTS = 5;
+const MAX_LOGIN_ATTEMPTS = 15;
+const MAX_REGISTER_ATTEMPTS = 10;
 const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const sessions = new Map();
 const loginAttempts = new Map();
@@ -14,7 +15,7 @@ const DUMMY_SALT = "seva-connect-login-check";
 const DUMMY_HASH = await scrypt("invalid-password", DUMMY_SALT, 64, { maxmem: 64 * 1024 * 1024 });
 
 export function adminCredentialsConfigured() {
-  return Boolean(process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD);
+  return Boolean((process.env.ADMIN_USERNAME || "").trim() && (process.env.ADMIN_PASSWORD || ""));
 }
 
 function safeEqual(left, right) {
@@ -50,9 +51,10 @@ function getSession(req) {
   return session;
 }
 
-function setSessionCookie(res, id, maxAge) {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  res.set("Set-Cookie", `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure}`);
+function setSessionCookie(req, res, id, maxAge) {
+  const isHttps = req.secure || String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";
+  const secure = isHttps ? "; Secure" : "";
+  res.set("Set-Cookie", `${SESSION_COOKIE}=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`);
 }
 
 function cleanExpiredSessions(now) {
@@ -61,27 +63,42 @@ function cleanExpiredSessions(now) {
   }
 }
 
-function tooManyAttempts(req, res) {
+function clientIp(req) {
+  return req.ip || req.socket?.remoteAddress || "unknown";
+}
+
+function isRateLimited(req, res, bucket, maxAttempts) {
   const now = Date.now();
-  const previous = loginAttempts.get(req.ip);
-  const attempt = previous && previous.resetAt > now
-    ? previous
-    : { count: 0, resetAt: now + ATTEMPT_WINDOW_MS };
-  if (attempt.count >= MAX_ATTEMPTS) {
-    res.set("Retry-After", String(Math.ceil((attempt.resetAt - now) / 1000)));
-    res.status(429).json({ error: "Too many attempts. Please try again later." });
+  const key = `${bucket}:${clientIp(req)}`;
+  const previous = loginAttempts.get(key);
+  if (previous && previous.resetAt > now && previous.count >= maxAttempts) {
+    res.set("Retry-After", String(Math.ceil((previous.resetAt - now) / 1000)));
+    res.status(429).json({ error: "Too many attempts. Please wait a few minutes and try again." });
     return true;
   }
-  attempt.count += 1;
-  loginAttempts.set(req.ip, attempt);
   return false;
 }
 
-function startSession(res, role, user = {}) {
+function recordAttempt(req, bucket) {
+  const now = Date.now();
+  const key = `${bucket}:${clientIp(req)}`;
+  const previous = loginAttempts.get(key);
+  const attempt = previous && previous.resetAt > now
+    ? previous
+    : { count: 0, resetAt: now + ATTEMPT_WINDOW_MS };
+  attempt.count += 1;
+  loginAttempts.set(key, attempt);
+}
+
+function clearAttempts(req, bucket) {
+  loginAttempts.delete(`${bucket}:${clientIp(req)}`);
+}
+
+function startSession(req, res, role, user = {}) {
   cleanExpiredSessions(Date.now());
   const id = randomBytes(32).toString("base64url");
   sessions.set(id, { role, ...user, expiresAt: Date.now() + SESSION_TTL_MS });
-  setSessionCookie(res, id, SESSION_TTL_MS / 1000);
+  setSessionCookie(req, res, id, SESSION_TTL_MS / 1000);
 }
 
 export function requireAdmin(req, res, next) {
@@ -141,43 +158,59 @@ authRouter.post("/me/assignments", requireVolunteer, (req, res) => {
 authRouter.post("/login", async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (!req.is("application/json")) return res.status(415).json({ error: "JSON request body required" });
-  if (tooManyAttempts(req, res)) return;
+  if (isRateLimited(req, res, "login", MAX_LOGIN_ATTEMPTS)) return;
 
-  const { identifier, password } = req.body || {};
-  const validInput = typeof identifier === "string" && identifier.length > 0 && identifier.length <= 254
+  const { identifier, password, mode } = req.body || {};
+  const trimmedIdentifier = typeof identifier === "string" ? identifier.trim() : "";
+  const validInput = trimmedIdentifier.length > 0 && trimmedIdentifier.length <= 254
     && typeof password === "string" && password.length > 0 && password.length <= 256;
   if (!validInput) {
     await verifyPassword("invalid-password", DUMMY_SALT, DUMMY_HASH.toString("hex"));
-    return res.status(401).json({ error: "Invalid username/email or password" });
+    return res.status(400).json({ error: "Enter both your email/username and password." });
   }
 
-  const adminUser = process.env.ADMIN_USERNAME || "";
+  const adminUser = (process.env.ADMIN_USERNAME || "").trim();
   const adminPassword = process.env.ADMIN_PASSWORD || "";
+  if (mode === "admin" && !adminCredentialsConfigured()) {
+    return res.status(503).json({
+      error: "Admin login is not configured on this server. Set ADMIN_USERNAME and ADMIN_PASSWORD in your environment variables.",
+    });
+  }
+
   const isAdmin = adminCredentialsConfigured()
-    && safeEqual(identifier, adminUser)
+    && safeEqual(trimmedIdentifier, adminUser)
     && safeEqual(password, adminPassword);
   if (isAdmin) {
-    loginAttempts.delete(req.ip);
-    startSession(res, "admin");
+    clearAttempts(req, "login");
+    startSession(req, res, "admin");
     return res.json({ authenticated: true, role: "admin" });
   }
 
-  const account = findVolunteerAccount(identifier);
+  const account = findVolunteerAccount(trimmedIdentifier);
   const isVolunteer = account
     ? await verifyPassword(password, account.passwordSalt, account.passwordHash)
     : await verifyPassword(password, DUMMY_SALT, DUMMY_HASH.toString("hex"));
-  if (!isVolunteer) return res.status(401).json({ error: "Invalid username/email or password" });
+  if (!isVolunteer) {
+    recordAttempt(req, "login");
+    return res.status(401).json({ error: "Invalid email/username or password." });
+  }
 
-  loginAttempts.delete(req.ip);
-  const volunteer = account && { id: account.volunteerId, name: account.name || account.email };
-  startSession(res, "volunteer", { volunteerId: volunteer.id, name: volunteer.name });
-  res.json({ authenticated: true, role: "volunteer", name: volunteer.name });
+  const volunteerRecord = getVolunteerFull(account.volunteerId);
+  if (!volunteerRecord) {
+    recordAttempt(req, "login");
+    return res.status(401).json({ error: "Volunteer profile no longer exists. Please register again." });
+  }
+
+  clearAttempts(req, "login");
+  const displayName = volunteerRecord.name || account.name || account.email;
+  startSession(req, res, "volunteer", { volunteerId: account.volunteerId, name: displayName });
+  res.json({ authenticated: true, role: "volunteer", name: displayName });
 });
 
 authRouter.post("/register", async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (!req.is("application/json")) return res.status(415).json({ error: "JSON request body required" });
-  if (tooManyAttempts(req, res)) return;
+  if (isRateLimited(req, res, "register", MAX_REGISTER_ATTEMPTS)) return;
 
   const { name, email, password } = req.body || {};
   const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -187,8 +220,8 @@ authRouter.post("/register", async (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 254) {
     return res.status(400).json({ error: "Enter a valid email address." });
   }
-  if (typeof password !== "string" || password.length < 10 || password.length > 256) {
-    return res.status(400).json({ error: "Choose a password with at least 10 characters." });
+  if (typeof password !== "string" || password.length < 8 || password.length > 256) {
+    return res.status(400).json({ error: "Choose a password with at least 8 characters." });
   }
   if (req.body.consent !== true) {
     return res.status(400).json({ error: "Please confirm that we may use your details to contact you about volunteering." });
@@ -210,13 +243,16 @@ authRouter.post("/register", async (req, res) => {
     phone: typeof req.body.phone === "string" ? req.body.phone.trim() : "",
     city: typeof req.body.city === "string" ? req.body.city.trim() : "",
   }, { salt: credentials.salt, hash: credentials.hash }, typeof req.body.taskId === "string" ? req.body.taskId : "");
-  if (!result) return res.status(409).json({ error: "This email is already registered. Try signing in instead." });
+  if (!result) {
+    recordAttempt(req, "register");
+    return res.status(409).json({ error: "This email is already registered. Try signing in instead." });
+  }
   if (result.error === "opportunity_unavailable") {
     return res.status(409).json({ error: "This opportunity is full or no longer accepting volunteers. Please choose one with available places or ask an administrator to increase its capacity. Your account was not created." });
   }
 
-  loginAttempts.delete(req.ip);
-  startSession(res, "volunteer", { volunteerId: result.volunteer.id, name: result.volunteer.name });
+  clearAttempts(req, "register");
+  startSession(req, res, "volunteer", { volunteerId: result.volunteer.id, name: result.volunteer.name });
   res.status(201).json({
     authenticated: true,
     role: "volunteer",
@@ -228,7 +264,7 @@ authRouter.post("/register", async (req, res) => {
 authRouter.post("/logout", (req, res) => {
   const id = cookieValue(req);
   if (id) sessions.delete(id);
-  setSessionCookie(res, "", 0);
+  setSessionCookie(req, res, "", 0);
   res.set("Cache-Control", "no-store");
   res.json({ authenticated: false });
 });

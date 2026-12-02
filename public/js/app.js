@@ -8,7 +8,7 @@ window.App = window.App || {};
   const backdrop = document.getElementById("nav-backdrop");
   const accountButton = document.getElementById("account-button");
   const isMobileNav = () => window.matchMedia("(max-width: 1280px)").matches;
-  App.session = { role: "public", name: "" };
+  App.session = { role: "public", name: "", configured: true };
 
   document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -76,8 +76,8 @@ window.App = window.App || {};
     if (event.key === "Escape" && nav.classList.contains("open")) setMenuOpen(false, true);
   });
 
-  function setRole(role, name = "") {
-    App.session = { role, name };
+  function setRole(role, name = "", configured = App.session.configured) {
+    App.session = { role, name, configured: configured !== false };
     document.body.classList.toggle("is-admin", role === "admin");
     document.body.classList.toggle("is-volunteer", role === "volunteer");
     document.body.classList.toggle("is-public", role === "public");
@@ -96,7 +96,7 @@ window.App = window.App || {};
     const modal = App.openModal({
       title: "Welcome to SevaConnect",
       description: options.taskTitle
-        ? `Create a volunteer account to join ${options.taskTitle}.`
+        ? `Create a volunteer account or sign in to join ${options.taskTitle}.`
         : "Volunteer accounts are for exploring and joining our community. Admin sign-in is for authorized coordinators.",
       size: "md",
       body: `<div class="auth-tabs" role="tablist" aria-label="Account type">
@@ -107,6 +107,23 @@ window.App = window.App || {};
       footer: `<button class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary" id="auth-submit" type="submit" form="auth-form">Continue</button>`,
     });
 
+    const showAuthError = (msg, focusFieldName) => {
+      const currentForm = modal.$("#auth-form");
+      if (!currentForm) return;
+      let message = modal.$(".auth-error");
+      if (!message) {
+        message = document.createElement("p");
+        message.className = "auth-error";
+        message.setAttribute("role", "alert");
+        currentForm.prepend(message);
+      }
+      message.textContent = msg;
+      if (focusFieldName) {
+        const el = currentForm.querySelector(`[name="${focusFieldName}"]`);
+        el?.focus();
+      }
+    };
+
     const renderForm = () => {
       modal.$$(".auth-tab").forEach((button) => {
         const selected = button.dataset.authTab === tab;
@@ -114,41 +131,90 @@ window.App = window.App || {};
         button.setAttribute("aria-selected", String(selected));
       });
       const registering = tab === "volunteer" && mode === "register";
+      const adminNotConfigured = tab === "admin" && App.session.configured === false;
       const container = modal.$("#auth-form-container");
-      container.innerHTML = `<form id="auth-form" class="auth-form">
+      container.innerHTML = `
+        ${tab === "volunteer" ? `
+          <div class="auth-subtabs" role="tablist" aria-label="Volunteer action">
+            <button type="button" class="auth-subtab ${!registering ? "is-active" : ""}" data-auth-mode="login">Sign in</button>
+            <button type="button" class="auth-subtab ${registering ? "is-active" : ""}" data-auth-mode="register">Create account</button>
+          </div>` : ""}
+        ${adminNotConfigured ? `
+          <div class="auth-warning" role="alert">
+            <strong>Admin login not configured on server.</strong>
+            Set <code>ADMIN_USERNAME</code> and <code>ADMIN_PASSWORD</code> in your server environment variables (e.g. Render → Environment) and redeploy.
+          </div>` : ""}
+        <form id="auth-form" class="auth-form" novalidate>
         ${registering ? `
-          <label class="form-group"><span class="form-label">Your name *</span><input class="form-input" name="name" autocomplete="name" maxlength="120" required /></label>
-          <label class="form-group"><span class="form-label">Email address *</span><input class="form-input" name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+          <label class="form-group"><span class="form-label">Your name *</span><input class="form-input" name="name" autocomplete="name" maxlength="120" placeholder="e.g. Aarav Sharma" required /></label>
+          <label class="form-group"><span class="form-label">Email address *</span><input class="form-input" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required /></label>
           <div class="form-grid-2">
-            <label class="form-group"><span class="form-label">Phone (optional)</span><input class="form-input" name="phone" type="tel" autocomplete="tel" maxlength="40" /></label>
-            <label class="form-group"><span class="form-label">City (optional)</span><input class="form-input" name="city" autocomplete="address-level2" maxlength="100" /></label>
+            <label class="form-group"><span class="form-label">Phone (optional)</span><input class="form-input" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="+91 ..." /></label>
+            <label class="form-group"><span class="form-label">City (optional)</span><input class="form-input" name="city" autocomplete="address-level2" maxlength="100" placeholder="Pune" /></label>
           </div>
-          <label class="form-group"><span class="form-label">Create password *</span><input class="form-input" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="256" required /><span class="form-hint">Use at least 10 characters.</span></label>
+          <label class="form-group"><span class="form-label">Create password *</span>
+            <div class="password-wrap">
+              <input class="form-input" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" placeholder="Minimum 8 characters" required />
+              <button type="button" class="password-toggle" data-toggle-pw aria-label="Show password">Show</button>
+            </div>
+            <span class="form-hint">Use at least 8 characters.</span>
+          </label>
           <label class="auth-consent"><input type="checkbox" name="consent" required /><span>I agree that SevaConnect may use these details to contact me about volunteering. My contact details are private to the organization admins.</span></label>
         ` : `
-          <label class="form-group"><span class="form-label">${tab === "admin" ? "Admin username" : "Email address"}</span><input class="form-input" name="identifier" type="${tab === "admin" ? "text" : "email"}" autocomplete="${tab === "admin" ? "username" : "email"}" maxlength="254" required /></label>
-          <label class="form-group"><span class="form-label">Password</span><input class="form-input" name="password" type="password" autocomplete="current-password" maxlength="256" required /></label>
-          ${tab === "admin" ? `<p class="form-hint">Admin accounts are provided by the organization. Admin registration is not available on this website.</p>` : ""}
+          <label class="form-group"><span class="form-label">${tab === "admin" ? "Admin username" : "Email address"}</span><input class="form-input" name="identifier" type="${tab === "admin" ? "text" : "email"}" autocomplete="${tab === "admin" ? "username" : "email"}" maxlength="254" placeholder="${tab === "admin" ? "Enter admin username" : "you@example.com"}" required /></label>
+          <label class="form-group"><span class="form-label">Password</span>
+            <div class="password-wrap">
+              <input class="form-input" name="password" type="password" autocomplete="current-password" maxlength="256" placeholder="Enter your password" required />
+              <button type="button" class="password-toggle" data-toggle-pw aria-label="Show password">Show</button>
+            </div>
+          </label>
+          ${tab === "admin" ? `<p class="form-hint">Admin accounts are configured via server environment variables. Admin registration is not available on this website.</p>` : ""}
         `}
       </form>
       ${tab === "volunteer" ? `<button class="auth-mode-toggle" type="button" id="auth-mode-toggle">${registering ? "Already have an account? Sign in" : "New volunteer? Create an account"}</button>` : ""}`;
+
       const submit = modal.$("#auth-submit");
       submit.textContent = registering ? "Create volunteer account" : "Sign in";
+      modal.$$("[data-auth-mode]").forEach((btn) => btn.addEventListener("click", () => {
+        mode = btn.dataset.authMode;
+        renderForm();
+      }));
       modal.$("#auth-mode-toggle")?.addEventListener("click", () => {
         mode = registering ? "login" : "register";
         renderForm();
       });
+      modal.$$("[data-toggle-pw]").forEach((btn) => btn.addEventListener("click", () => {
+        const input = btn.previousElementSibling;
+        if (!input) return;
+        const hidden = input.type === "password";
+        input.type = hidden ? "text" : "password";
+        btn.textContent = hidden ? "Hide" : "Show";
+      }));
+
       modal.$("#auth-form").addEventListener("submit", async (event) => {
         event.preventDefault();
+        modal.$(".auth-error")?.remove();
         const formData = new FormData(event.currentTarget);
         const payload = Object.fromEntries(formData.entries());
         if (registering) {
+          payload.name = String(payload.name || "").trim();
+          payload.email = String(payload.email || "").trim().toLowerCase();
+          payload.phone = String(payload.phone || "").trim();
+          payload.city = String(payload.city || "").trim();
           payload.consent = payload.consent === "on";
+          if (!payload.name) return showAuthError("Please enter your full name.", "name");
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) return showAuthError("Please enter a valid email address.", "email");
+          if (!payload.password || payload.password.length < 8) return showAuthError("Password must be at least 8 characters long.", "password");
+          if (!payload.consent) return showAuthError("Please tick the consent checkbox to continue.", "consent");
         } else {
           payload.identifier = String(payload.identifier || "").trim();
+          payload.mode = tab;
+          if (!payload.identifier) return showAuthError(tab === "admin" ? "Please enter your admin username." : "Please enter your email address.", "identifier");
+          if (!payload.password) return showAuthError("Please enter your password.", "password");
         }
         if (tab === "volunteer" && options.taskId) payload.taskId = options.taskId;
         submit.disabled = true;
+        submit.textContent = registering ? "Creating account…" : "Signing in…";
         try {
           const result = registering
             ? await App.api.post("/api/auth/register", payload)
@@ -167,7 +233,7 @@ window.App = window.App || {};
           }
           setRole(result.role, result.name);
           modal.close();
-          const targetView = result.role === "admin" ? "overview" : (options.taskId ? "volunteer-profile" : "public-home");
+          const targetView = result.role === "admin" ? "overview" : (options.taskId ? "volunteer-profile" : App.store.view);
           App.store.set({ view: targetView });
           App.toastSuccess(result.role === "admin"
             ? "Admin dashboard unlocked"
@@ -175,17 +241,10 @@ window.App = window.App || {};
               ? `You joined the opportunity. Welcome${result.name ? `, ${result.name}` : ""}!`
               : `Welcome${result.name ? `, ${result.name}` : ""}!`);
         } catch (error) {
-          const currentForm = modal.$("#auth-form");
-          let message = modal.$(".auth-error");
-          if (!message) {
-            message = document.createElement("p");
-            message.className = "auth-error";
-            message.setAttribute("role", "alert");
-            currentForm.prepend(message);
-          }
-          message.textContent = error.message || "Unable to sign in.";
+          showAuthError(error.message || "Unable to sign in.");
         } finally {
           submit.disabled = false;
+          submit.textContent = registering ? "Create volunteer account" : "Sign in";
         }
       });
     };
@@ -280,8 +339,9 @@ window.App = window.App || {};
   setRole("public");
   renderView();
   App.api.get("/api/auth/session").then((session) => {
+    App.session.configured = session.configured !== false;
     if (session.authenticated) {
-      setRole(session.role, session.name);
+      setRole(session.role, session.name, session.configured);
       App.store.set({ view: session.role === "admin" ? "overview" : "public-home" });
     }
   }).catch((error) => console.error("Unable to check existing sign-in", error));

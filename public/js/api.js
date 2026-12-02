@@ -11,7 +11,7 @@ function withGateway(path) {
 }
 
 async function request(method, path, body) {
-  const opts = { method, headers: { "Content-Type": "application/json" } };
+  const opts = { method, credentials: "same-origin", headers: { "Content-Type": "application/json" } };
   if (body !== undefined) opts.body = JSON.stringify(body);
   let res;
   try {
@@ -21,7 +21,12 @@ async function request(method, path, body) {
     throw e;
   }
   const text = await res.text();
-  const json = text ? JSON.parse(text) : null;
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
   if (!res.ok) {
     const msg = json?.error || `Request failed (${res.status})`;
     if (res.status === 401 && !path.startsWith("/api/auth/") && !path.startsWith("/api/public/")) {

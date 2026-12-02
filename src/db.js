@@ -110,34 +110,41 @@ export function findVolunteerAccount(email) {
 export function registerVolunteerAccount(body, credentials, taskId = "") {
   const d = db();
   const email = String(body.email || "").trim().toLowerCase();
-  if (d.accounts.some((account) => account.email === email)
-    || d.volunteers.some((volunteer) => volunteer.email === email)) return null;
+  if (d.accounts.some((account) => account.email === email)) return null;
   const task = taskId ? d.tasks.find((item) => item.id === taskId) : null;
   if (taskId && (!task || !canJoinTask(task, d.assignments))) {
     return { error: "opportunity_unavailable" };
   }
-  const volunteer = {
-    id: randomUUID(),
-    name: String(body.name || "").trim(),
-    email,
-    phone: String(body.phone || "").trim(),
-    age: null,
-    gender: null,
-    city: String(body.city || "").trim() || null,
-    address: null,
-    skills: [],
-    interests: [],
-    availability: [],
-    motivation: null,
-    emergencyName: null,
-    emergencyPhone: null,
-    status: "pending",
-    totalHours: 0,
-    tasksCompleted: 0,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-  d.volunteers.push(volunteer);
+  let volunteer = d.volunteers.find((item) => item.email === email);
+  if (volunteer) {
+    if (body.name && !volunteer.name) volunteer.name = String(body.name).trim();
+    if (body.phone && !volunteer.phone) volunteer.phone = String(body.phone).trim();
+    if (body.city && !volunteer.city) volunteer.city = String(body.city).trim();
+    volunteer.updatedAt = new Date().toISOString();
+  } else {
+    volunteer = {
+      id: randomUUID(),
+      name: String(body.name || "").trim(),
+      email,
+      phone: String(body.phone || "").trim(),
+      age: null,
+      gender: null,
+      city: String(body.city || "").trim() || null,
+      address: null,
+      skills: [],
+      interests: [],
+      availability: [],
+      motivation: null,
+      emergencyName: null,
+      emergencyPhone: null,
+      status: "pending",
+      totalHours: 0,
+      tasksCompleted: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    d.volunteers.push(volunteer);
+  }
   d.accounts.push({
     id: randomUUID(),
     volunteerId: volunteer.id,
@@ -148,7 +155,7 @@ export function registerVolunteerAccount(body, credentials, taskId = "") {
     createdAt: new Date().toISOString(),
   });
   let assignment = null;
-  if (task) {
+  if (task && !d.assignments.some((item) => item.volunteerId === volunteer.id && item.taskId === task.id)) {
     assignment = createTaskAssignment(volunteer.id, task);
   }
   persist();

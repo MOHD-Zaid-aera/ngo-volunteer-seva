@@ -21,6 +21,7 @@ const PORT = Number(process.env.PORT) || 3001;
 const PUBLIC_DIR = join(__dirname, "public");
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 
 // Tiny request logger
